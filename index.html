@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>The Wooden Enigma</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--brass:#39ff88;--ink:#cfe9d8;--dim:#6f8a7c;--bg:#080c10;--panel:#0d141b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:linear-gradient(#39ff8808 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,#39ff8808 1px,transparent 1px) 0 0/24px 100%,radial-gradient(ellipse at 50% 0,#0f2a24,var(--bg) 70%);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;align-items:center}
+h1{font-size:clamp(1.3rem,6vw,2.2rem);letter-spacing:.06em;margin:.6em 0;color:var(--brass);text-shadow:0 0 12px #39ff8888;font-weight:700}
+h1::before{content:"> ";color:var(--dim)}h1::after{content:"_";animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+button{font:inherit;font-size:.85rem;color:var(--brass);background:#0a1a14;border:1px solid var(--brass);border-radius:2px;padding:.55em 1em;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){background:var(--brass);color:#04110a;box-shadow:0 0 12px #39ff8899}
+button:disabled{opacity:.3;cursor:not-allowed}button:active:not(:disabled){transform:translateY(1px)}
+.screen{display:none;width:100%;max-width:480px;padding:12px 16px;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.screen.on{display:flex}
+.card{background:var(--panel);border:1px solid #39ff8855;border-left:3px solid var(--brass);border-radius:2px;padding:12px 16px;text-align:left;font-size:.8rem;line-height:1.6}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+.tab{padding:.4em .8em;font-size:.8rem}.tab.cur{background:var(--brass);color:#04110a}
+.stat{font-size:.85rem;color:var(--brass)}
+#board{position:relative;border:2px solid var(--brass);border-radius:3px;box-shadow:0 0 22px #39ff8844,inset 0 0 20px #000;background:
+ repeating-linear-gradient(90deg,#39ff8818 0 1px,transparent 1px var(--c)),repeating-linear-gradient(#39ff8818 0 1px,transparent 1px var(--c)),#060a0e;touch-action:none}
+.p{position:absolute;border-radius:3px;cursor:grab;transition:left .12s,top .12s;touch-action:none;border:1px solid #ffffff44;
+ box-shadow:inset 0 0 0 2px #0006,0 0 8px #0009;
+ background:repeating-linear-gradient(var(--a),#0000 0 5px,#ffffff10 5px 6px),var(--col)}
+.p.key{background:linear-gradient(#39ff88,#14a050);border:1px solid #b6ffd4;box-shadow:0 0 16px #39ff8899}
+.p.key::after{content:"KEY ▶";position:absolute;inset:0;display:grid;place-items:center;color:#032010;font-size:.8rem;font-weight:700}
+.p.drag{cursor:grabbing;z-index:5}.shake{animation:sh .25s}
+@keyframes sh{25%{translate:-4px}75%{translate:4px}}
+.gate{position:absolute;right:-12px;width:10px;background:repeating-linear-gradient(#ff4d5e 0 6px,#5a1118 6px 9px);border-radius:2px;box-shadow:0 0 8px #ff4d5e88;transition:opacity .6s,transform .6s}
+.gate.open{opacity:.35;transform:scaleY(.3);background:#39ff88}
+#wheelBox{position:relative}#wheelBox.locked svg{filter:brightness(.35) grayscale(.7)}
+#seal{position:absolute;inset:0;display:none;place-items:center;font-size:1.1rem;color:#ff4d5e;text-shadow:0 0 10px #000;pointer-events:none;font-weight:700}
+.locked #seal{display:grid}
+.ring{display:flex;align-items:center;gap:8px;justify-content:center}
+.ring span{width:70px;text-align:right;font-size:.8rem}
+#msg{min-height:3em;font-size:.8rem;color:#9ad7b4;padding:0 8px}#msg:not(:empty)::before{content:"// ";color:var(--dim)}
+#modal{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:9;padding:16px}
+#modal.on{display:grid}#modal .card{max-width:380px;text-align:center;border:1px solid var(--brass);box-shadow:0 0 30px #39ff8855}
+.small{font-size:.7rem;color:var(--dim)}
+input{font:inherit;background:#060a0e;color:var(--brass);border:1px solid var(--brass);border-radius:2px;padding:.6em;width:100%;margin:10px 0;text-align:center;letter-spacing:.15em}
+.err{min-height:1.3em;font-size:.8rem}#pwerr{min-height:1.4em;color:#ff4d5e;font-size:.8rem}
+.flake{position:fixed;top:-20px;color:#cfe9ff;pointer-events:none;animation:fall linear infinite;z-index:8}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.xmas{font-size:.95rem;line-height:1.7}.xmas h2{color:var(--brass);text-shadow:0 0 12px #39ff8888}
+#cv{border:2px solid var(--brass);border-radius:3px;touch-action:none;max-width:100%;box-shadow:0 0 22px #39ff8844}
+#arena.horror{background:radial-gradient(ellipse at 50% 20%,#2a0a0a,#050202 75%);border:1px solid #5a1111;--brass:#c0392b;--ink:#e6cfcf;--dim:#8a5a5a;--panel:#120606;box-shadow:inset 0 0 90px #000;color:var(--ink)}
+#arena.horror button{background:#1a0808}#arena.horror button:hover:not(:disabled){background:var(--brass);color:#fff}
+#arena.flick{animation:fl .6s}@keyframes fl{0%,35%,70%{filter:brightness(.15)}}
+#room{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.hs{padding:12px 4px;font-size:.75rem}
+#rlog{min-height:5em;width:100%}#rnote{white-space:pre-line;font-size:.72rem;width:100%}#rask{width:100%}
+#arena.horror{font-family:'Special Elite',Georgia,serif}
+#arena.horror .card,#arena.horror .stat,#arena.horror button{font-family:inherit}
+#rtitle{font-size:1.3rem;letter-spacing:.25em;color:#c0392b;text-shadow:0 0 14px #c0392b,0 2px 0 #000}
+#rh.danger{color:#ff2a2a;animation:pl .8s infinite}@keyframes pl{50%{opacity:.35}}
+#scene{position:relative;width:100%;border:1px solid #5a1111;background:radial-gradient(ellipse at 50% 100%,#2b0707,#060202);overflow:hidden;touch-action:none}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px}
+#dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 110px at var(--x,50%) var(--y,40%),transparent 0,#000a 55%,#000f 100%)}
+.hs{padding:10px 2px;font-size:.62rem;background:#140606;border-color:#5a1111}.hs .em{display:block;font-size:1.6rem;filter:grayscale(.6) sepia(1) hue-rotate(-30deg)}
+.fadein{animation:fi .8s}@keyframes fi{from{opacity:0;transform:translateY(4px)}}
+#arena.flick{animation:fl .6s}
+</style></head><body>
+<h1 id="ttl">THE WOODEN ENIGMA</h1>
+
+<div id="menu" class="screen on">
+ <p style="color:var(--dim);font-size:.85rem">// three mechanisms. no shortcuts. solve to decrypt the vault.</p>
+ <button id="start" style="font-size:1.2rem">Start Game</button>
+ <button id="cont" style="display:none">Continue</button>
+ <button id="how">Instructions &amp; Controls</button>
+ <div id="help" class="card" style="display:none">
+  <b>Stage I – The Interlocking Vault.</b> Drag bars along their grain (horizontal bars slide sideways, vertical bars slide up/down). Bars cannot overlap. Free the green KEY bar and slide it out through the right-hand gate.<br><br>
+  <b>Stage II – The Cipher Wheel.</b> Three rings of numbered tiles. Use ◀ ▶ to turn a ring (or keys 1–3 to choose a ring, ←/→ to turn). Rings are geared: turning one drags another the opposite way. Read the inscriptions to learn what the wheel demands.<br><br>
+  <b>Stage III – The Grand Mechanism.</b> Both mechanisms are joined. The wheel stays sealed until the key bar has advanced; the exit gate stays barred until the wheel is aligned. Gearing differs from Stage II. Order matters.<br><br>
+  Undo and Reset are free. Hints are limited to three per stage. Progress saves in this browser.
+ </div>
+ <div class="small">Every vault layout is checked by a solver when it loads.</div>
+</div>
+
+<div id="game" class="screen">
+ <div class="bar" id="tabs"></div>
+ <div class="bar stat"><span id="name"></span></div>
+ <div class="bar stat"><span>Moves: <b id="mv">0</b></span><span>Time: <b id="tm">0:00</b></span></div>
+ <div id="board"></div>
+ <div id="wheelBox" style="display:none"><div id="wheel"></div><div id="seal">[ ACCESS LOCKED ]</div></div>
+ <div id="ctrl"></div>
+ <div id="msg"></div>
+ <div class="bar"><button id="undo">Undo</button><button id="reset">Reset Puzzle</button><button id="hint">Hint (3)</button><button id="menuBtn">Menu</button></div>
+ <div class="small" id="cert"></div>
+</div>
+<div id="gift" class="screen"><div class="card" id="gcard"></div></div>
+<div id="topo" class="screen"></div>
+<div id="arena" class="screen"></div>
+<div id="modal"><div class="card" id="mc"></div></div>
+
+<script>
+const $=s=>document.querySelector(s),P=a=>a.map(x=>({r:x[0],c:x[1],len:x[2],d:x[3]}));
+const LAYOUT={1:P([[2,0,2,'h'],[1,2,2,'v'],[4,0,3,'h'],[1,3,3,'h'],[3,4,3,'v'],[3,5,2,'v'],[3,3,2,'v'],[0,1,2,'h'],[0,0,2,'v'],[0,3,3,'h'],[3,1,2,'h']]),
+ 3:P([[2,0,2,'h'],[5,4,2,'h'],[0,3,2,'h'],[2,4,2,'v'],[4,2,2,'v'],[3,1,2,'h'],[4,3,3,'h'],[0,2,2,'v'],[1,3,2,'h'],[2,3,2,'v'],[0,1,2,'v']])};
+const NAMES={1:'I · The Interlocking Vault',2:'II · The Cipher Wheel',3:'III · The Grand Mechanism'};
+const HINTS={1:['Only the green KEY bar may leave, and it can only slide along row 3. Look at what stands in its path.',
+ 'Each blocker moves only along its own grain. A blocker is freed by moving whatever blocks it in turn.',
+ 'Work backwards from the key: clear the column of the nearest blocker first, then clear the one beyond it.'],
+ 2:['The rings are geared: turning one drags another the opposite way. Experiment to learn the gearing.',
+ 'The inscriptions describe a relationship between the rings along every spoke, and a mark at the top.',
+ 'Turn the ring that moves nothing else first. Fix one ring, then adjust the others in pairs.'],
+ 3:['The wheel is sealed until the key has advanced. The gate will not open until the wheel is aligned.',
+ 'The gearing here is not the same as Stage II. Test each ring before committing.',
+ 'Advance the key just far enough to unseal the wheel, solve the wheel, then clear the way and slide out.']};
+let SV=JSON.parse(localStorage.getItem('woodenEnigma')||'{"done":0,"moves":0,"ms":0}');
+const save=()=>localStorage.setItem('woodenEnigma',JSON.stringify(SV));
+let G=null,cell=64,AC;
+function snd(f,d=.08,t='triangle'){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+function grid(ps,skip){const g=new Array(36).fill(-1);ps.forEach((p,i)=>{if(i==skip)return;for(let k=0;k<p.len;k++)g[p.d=='h'?p.r*6+p.c+k:(p.r+k)*6+p.c]=i});return g}
+function solve(ps){const key=s=>s.join(),S=ps.map(p=>p.r*6+p.c),seen=new Set([key(S)]);let q=[S],d=0;
+ while(q.length){const n=[];for(const s of q){if(s[0]%6==4)return d;const gr=new Array(36).fill(-1);
+  ps.forEach((p,i)=>{const r=s[i]/6|0,c=s[i]%6;for(let k=0;k<p.len;k++)gr[p.d=='h'?r*6+c+k:(r+k)*6+c]=i});
+  ps.forEach((p,i)=>{const r=s[i]/6|0,c=s[i]%6;for(const sg of[-1,1])for(let st=1;st<6;st++){
+   const nr=p.d=='h'?r:r+sg*st,nc=p.d=='h'?c+sg*st:c;if(nr<0||nc<0||(p.d=='h'?nc+p.len>6:nr+p.len>6))break;
+   const e=p.d=='h'?(sg>0?r*6+nc+p.len-1:r*6+nc):(sg>0?(nr+p.len-1)*6+c:nr*6+c);if(gr[e]!=-1&&gr[e]!=i)break;
+   const t=[...s];t[i]=nr*6+nc;const k=key(t);if(!seen.has(k)){seen.add(k);n.push(t)}}})}
+  q=n;d++}return -1}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* ---------- Cipher wheel logic (independent of the view) ---------- */
+const GEAR={2:{0:[[1,-1]],1:[[2,-1]],2:[]},3:{0:[[1,-1]],1:[],2:[[0,1]]}};
+const wval=(w,i,k)=>w.arr[i][(((k-w.s[i])%8)+8)%8];
+const wsolved=w=>w.arr[0].every((_,k)=>wval(w,0,k)+wval(w,1,k)+wval(w,2,k)==w.T)&&wval(w,0,0)==w.M;
+function wturn(w,st,i,dir){w.s[i]+=dir;for(const[j,m]of GEAR[st][i])w.s[j]+=dir*m}
+function wgen(st){const T=st==2?15:14;let A,B,C;for(;;){A=shuf([1,2,3,4,5,6,7,8]);B=shuf([1,2,3,4,5,6,7,8]);C=A.map((a,i)=>T-a-B[i]);if(C.every(x=>x>=1&&x<=9))break}
+ const w={arr:[A,B,C],s:[0,0,0],T,M:A[0]};do{for(let n=0;n<30;n++)wturn(w,st,Math.random()*3|0,Math.random()<.5?1:-1)}while(wsolved(w));return w}
+/* ---------- Stage control ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id==id))}
+function loadStage(n){
+ G={n,moves:0,ms:0,hints:0,hist:[],last:Date.now(),done:false};
+ if(n!=2){G.ps=JSON.parse(JSON.stringify(LAYOUT[n]));const m=solve(G.ps);$('#cert').textContent=m>0?`Vault certified solvable (minimum ${m} slides).`:'LAYOUT ERROR'}
+ else $('#cert').textContent='Wheel generated from a solved state by reversible turns — guaranteed solvable.';
+ if(n!=1){G.w=wgen(n==2?2:3);G.sel=0}
+ $('#name').textContent=NAMES[n];$('#msg').textContent='';$('#hint').textContent='Hint (3)';
+ $('#board').style.display=n==2?'none':'block';$('#wheelBox').style.display=n==1?'none':'block';
+ if(n!=2)buildBoard();if(n!=1)buildWheel();
+ tabs();draw();show('game')}
+function tabs(){$('#tabs').innerHTML='';[1,2,3].forEach(n=>{const b=document.createElement('button');b.className='tab'+(G.n==n?' cur':'');b.textContent=(SV.done>=n?'✔ ':'')+['I','II','III'][n-1];b.disabled=SV.done<n-1;b.onclick=()=>loadStage(n);$('#tabs').append(b)})}
+const fmt=ms=>{const s=ms/1000|0;return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>{if(G&&!G.done&&$('#game').classList.contains('on')){const n=Date.now();G.ms+=n-G.last;G.last=n;$('#tm').textContent=fmt(G.ms)}else if(G)G.last=Date.now()},500);
+function snap(){return JSON.stringify({ps:G.ps,w:G.w})}
+function push(){G.hist.push(snap())}
+function undo(){if(G.done||!G.hist.length)return;const s=JSON.parse(G.hist.pop());G.ps=s.ps;G.w=s.w;G.moves=Math.max(0,G.moves-1);draw()}
+function gateOpen(){return G.n==1||wsolved(G.w)}
+function keyLimit(){return gateOpen()?4:3}
+function wheelOpen(){return G.n==2||G.ps[0].c>=2}
+function buildBoard(){const b=$('#board');cell=Math.floor(Math.min(innerWidth-56,440)/6);b.style.cssText+=`;--c:${cell}px;width:${cell*6+20}px;height:${cell*6+20}px;box-sizing:border-box`;b.style.setProperty('--c',cell+'px');
+ b.innerHTML='<div class="gate" style="top:'+(2*cell+8)+'px;height:'+(cell-6)+'px" id="gate"></div>';
+ const cols=['#12324a','#1b3d33','#322552','#473a16','#123f46','#4a2233'];
+ G.ps.forEach((p,i)=>{const e=document.createElement('div');e.className='p'+(i==0?' key':'');e.style.setProperty('--col',cols[i%6]);e.style.setProperty('--a',p.d=='h'?'90deg':'0deg');
+  e.onpointerdown=ev=>dragStart(ev,i,e);b.append(e)})}
+function dragStart(ev,i,e){if(G.done)return;ev.preventDefault();e.setPointerCapture(ev.pointerId);const p=G.ps[i],o={r:p.r,c:p.c},x0=ev.clientX,y0=ev.clientY,before=snap();e.classList.add('drag');let shaken=false;
+ e.onpointermove=m=>{const dl=Math.round(((p.d=='h'?m.clientX-x0:m.clientY-y0))/cell),tg=(p.d=='h'?o.c:o.r)+dl;let cur=p.d=='h'?p.c:p.r;
+  const gr=grid(G.ps,i),lim=p.d=='h'?(i==0?keyLimit():6-p.len):6-p.len;
+  const free=v=>{if(v<0||v>lim)return false;for(let k=0;k<p.len;k++){const cl=p.d=='h'?p.r*6+v+k:(v+k)*6+p.c;if(gr[cl]!=-1)return false}return true};
+  const sg=Math.sign(tg-cur);while(cur!=tg&&free(cur+sg))cur+=sg;
+  if(cur!=tg&&!shaken){shaken=true;e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),260);snd(110,.06,'square')}
+  if(p.d=='h')p.c=cur;else p.r=cur;pos()};
+ e.onpointerup=e.onpointercancel=()=>{e.onpointermove=e.onpointerup=e.onpointercancel=null;e.classList.remove('drag');
+  if(p.r!=o.r||p.c!=o.c){G.hist.push(before);G.moves++;snd(220,.1);}draw();checkWin()}}
+function pos(){const els=$('#board').querySelectorAll('.p');G.ps.forEach((p,i)=>{const e=els[i];e.style.left=p.c*cell+3+'px';e.style.top=p.r*cell+3+'px';e.style.width=(p.d=='h'?p.len*cell:cell)-6+'px';e.style.height=(p.d=='v'?p.len*cell:cell)-6+'px'})}
+/* ---------- Wheel view ---------- */
+const RAD=[[110,150],[70,108],[30,68]];
+function pt(r,a){return[160+r*Math.sin(a),160-r*Math.cos(a)]}
+function sec(r1,r2,a0,a1){const f=x=>x.toFixed(1),A=pt(r2,a0),B=pt(r2,a1),C=pt(r1,a1),D=pt(r1,a0);return`M${f(A[0])} ${f(A[1])}A${r2} ${r2} 0 0 1 ${f(B[0])} ${f(B[1])}L${f(C[0])} ${f(C[1])}A${r1} ${r1} 0 0 0 ${f(D[0])} ${f(D[1])}Z`}
+function buildWheel(){const W=Math.min(innerWidth-40,340),cl=['#10222b','#0f2a1f','#1a1a33'];let s=`<svg id="wsvg" viewBox="0 0 320 320" width="${W}" height="${W}"><circle cx="160" cy="160" r="158" fill="#060a0e" stroke="#39ff88" stroke-width="2"/>`;
+ for(let i=0;i<3;i++){s+=`<g id="rg${i}" style="transform-origin:160px 160px;transition:transform .35s ease">`;for(let j=0;j<8;j++){const a0=(j*45+1.5)*Math.PI/180,a1=(j*45+43.5)*Math.PI/180,m=(j*45+22.5)*Math.PI/180,t=pt((RAD[i][0]+RAD[i][1])/2,m);
+  s+=`<path d="${sec(RAD[i][0]+1,RAD[i][1]-1,a0,a1)}" fill="${cl[i]}" stroke="#39ff88" stroke-opacity=".35" stroke-width="1"/><text id="t${i}_${j}" x="${t[0]}" y="${t[1]}" fill="#9dffc8" font-size="18" text-anchor="middle" dominant-baseline="central" transform="rotate(${j*45+22.5} ${t[0]} ${t[1]})" font-family="JetBrains Mono,monospace" font-weight="700">${G.w.arr[i][j]}</text>`}s+='</g>'}
+ s+=`<circle cx="160" cy="160" r="26" fill="#0a1a14" stroke="#39ff88" stroke-width="2"/><path d="M160 4l-9 16h18z" fill="#39ff88"/></svg>`;$('#wheel').innerHTML=s;
+ $('#ctrl').innerHTML='<div class="card" style="font-size:.85rem">'+(G.n==2?`Inscriptions: <i>Along every spoke, the three tiles total ${G.w.T}. The outer ring shows ${G.w.M} beneath the green marker. The rings are geared.</i>`:`Inscriptions: <i>Along every spoke, the three tiles total ${G.w.T}. The outer ring shows ${G.w.M} beneath the marker. The bars hold the gears.</i>`)+'</div>'+['Outer','Middle','Inner'].map((n,i)=>`<div class="ring"><span id="lb${i}">${n}</span><button data-r="${i}" data-d="-1">◀</button><button data-r="${i}" data-d="1">▶</button></div>`).join('');
+ $('#ctrl').querySelectorAll('button').forEach(b=>b.onclick=()=>turn(+b.dataset.r,+b.dataset.d))}
+function turn(i,d){if(G.done||!wheelOpen()){snd(110,.06,'square');return}push();wturn(G.w,G.n==2?2:3,i,d);G.moves++;snd(300+i*60,.09);draw();checkWin()}
+function drawWheel(){for(let i=0;i<3;i++)$('#rg'+i).style.transform=`rotate(${G.w.s[i]*45}deg)`;
+ $('#wheelBox').classList.toggle('locked',!wheelOpen());$('#ctrl').querySelectorAll('button').forEach(b=>b.disabled=!wheelOpen());
+ for(let i=0;i<3;i++)$('#lb'+i).style.color=G.sel==i?'#39ff88':''}
+function draw(){$('#mv').textContent=G.moves;$('#tm').textContent=fmt(G.ms);$('#undo').disabled=!G.hist.length;
+ if(G.n!=2){pos();const g=$('#gate');g.classList.toggle('open',gateOpen())}if(G.n!=1)drawWheel()}
+function checkWin(f){if(G.done)return;
+ if(!f){if(G.n==2){if(!wsolved(G.w))return}else if(G.ps[0].c<4)return}
+ G.done=true;snd(520,.2);setTimeout(()=>snd(660,.3),180);SV.moves+=G.moves;SV.ms+=G.ms;SV.done=Math.max(SV.done,G.n);save();tabs();
+ const last=G.n==3;$('#mc').innerHTML=last?`<h2 style="color:var(--brass)">ACCESS GRANTED</h2><p>Access granted. Root compartment decrypted.</p><p>Total moves: <b>${SV.moves}</b><br>Total time: <b>${fmt(SV.ms)}</b></p><button id="again">Continue ▶</button>`
+ :`<h2 style="color:var(--brass)">✔ Correct! Stage ${['I','II'][G.n-1]} solved</h2><p>${G.n==1?'The vault lock turns and the next mechanism is revealed.':'Every spoke adds up and the wheel clicks into place. The final mechanism is revealed.'}</p><p>Moves: <b>${G.moves}</b> · Time: <b>${fmt(G.ms)}</b></p><button id="nx">Enter Stage ${['II','III'][G.n-1]}</button>`;
+ $('#modal').classList.add('on');const nx=$('#nx');if(nx)nx.onclick=()=>{$('#modal').classList.remove('on');loadStage(G.n+1)};
+ const ag=$('#again');if(ag)ag.onclick=()=>{$('#modal').classList.remove('on');showTopo()}}
+function ask(msg,yes){$('#mc').innerHTML=`<p>${msg}</p><button id="ay">Yes</button> <button id="an">Cancel</button>`;$('#modal').classList.add('on');$('#ay').onclick=()=>{$('#modal').classList.remove('on');yes()};$('#an').onclick=()=>$('#modal').classList.remove('on')}
+const XM={takagi:['Maxine','Merry Christmas, Maxine! 🎄','You cracked every lock, turned every ring and never gave up on the Enigma. That kind of patience and sharp thinking is rare. Congratulations, you did it! Wishing you a Christmas full of warmth, laughter and the people you love. Happy holidays! 🎁'],
+ provalo:['Julian','Merry Christmas, Julian! 🎄','You slid every bar, aligned every ring and opened the final vault. Only a real problem-solver gets this far. Congratulations, you did it! Wishing you a Christmas full of joy, good food and great company. Happy holidays! 🎁']};
+function snow(){document.querySelectorAll('.flake').forEach(e=>e.remove());for(let i=0;i<28;i++){const f=document.createElement('div');f.className='flake';f.textContent='❄';f.style.left=Math.random()*100+'vw';f.style.fontSize=8+Math.random()*14+'px';f.style.animationDuration=6+Math.random()*8+'s';f.style.animationDelay=-Math.random()*10+'s';document.body.append(f)}}
+function showGift(){document.querySelectorAll('.flake').forEach(e=>e.remove());$('#gcard').className='card';$('#gcard').innerHTML='<b>[ FINAL COMPARTMENT ]</b><p>// the vault is sealed. enter the password to open it.</p><input id="pw" type="password" autocomplete="off" placeholder="password"><button id="pwgo">Unlock</button><div id="pwerr"></div><p><button id="gback" class="tab">Menu</button></p>';show('gift');
+ const go=()=>{const k=$('#pw').value.trim().toLowerCase(),m=XM[k];if(!m){$('#pwerr').textContent='ACCESS DENIED: wrong password';snd(110,.15,'square');return}
+  GAME[k](()=>showMsg(m))};
+ $('#pwgo').onclick=go;$('#pw').onkeydown=e=>{if(e.key=='Enter')go()};$('#gback').onclick=home}
+const GAME={takagi:gameRoom,provalo:gameDodge};
+function showMsg(m){show('gift');$('#arena').classList.remove('horror');$('#gcard').className='card xmas';$('#gcard').innerHTML=`<h2>${m[1]}</h2><p>${m[2]}</p><p>— With love ❄</p><button id="gagain">Play Again</button> <button id="gback">Menu</button>`;snow();snd(660,.3);
+  $('#gagain').onclick=()=>{SV={done:0,moves:0,ms:0};save();home()};$('#gback').onclick=home}
+function gameDodge(done){
+ const A=$('#arena');A.classList.remove('horror');show('arena');const S=Math.min(innerWidth-24,420),u=S/420;
+ A.innerHTML=`<div class="stat" id="dh"></div><canvas id="cv" width="${S}" height="${S}"></canvas><div class="small">Drag to move Furina (or WASD / arrows). Survive 50 seconds. The white dot is her hitbox.</div><div id="dover"></div>`;
+ const img=new Image();img.src='others/furina.png';const cv=$('#cv'),x=cv.getContext('2d'),K={};let st,raf,last=performance.now(),end=false;
+ const init=()=>{st={t:0,p:{x:S/2,y:S/2},tg:{x:S/2,y:S/2},b:[],l:[],lives:3,inv:0,sb:1,sl:2,ss:0,over:false,won:false};$('#dover').innerHTML=''};
+ const kd=e=>{K[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()},ku=e=>{K[e.key.toLowerCase()]=0};
+ const fin=()=>{if(end)return;end=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);removeEventListener('keyup',ku);done()};
+ const hit=()=>{if(st.inv>0)return;st.lives--;st.inv=1.4;snd(140,.2,'sawtooth');if(st.lives<=0){st.over=true;$('#dover').innerHTML='<p>Furina was caught in the spotlight…</p><button id="dre">Try Again</button>';$('#dre').onclick=init}};
+ const upd=dt=>{const p=st.p,sp=270*u;
+  const dx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),dy=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);
+  if(dx||dy){const m=Math.hypot(dx,dy);p.x+=dx/m*sp*dt;p.y+=dy/m*sp*dt;st.tg={x:p.x,y:p.y}}
+  else{const ex=st.tg.x-p.x,ey=st.tg.y-p.y,d=Math.hypot(ex,ey);if(d>1){const s=Math.min(d,sp*dt);p.x+=ex/d*s;p.y+=ey/d*s}}
+  p.x=Math.max(14*u,Math.min(S-14*u,p.x));p.y=Math.max(14*u,Math.min(S-14*u,p.y));
+  st.t+=dt;st.inv-=dt;const t=st.t;
+  if((st.sb-=dt)<=0){st.sb=t<14?.5:t<30?.38:.28;const sd=Math.random()*4|0,r=Math.random()*S,bx=sd<2?r:sd==2?0:S,by=sd==0?0:sd==1?S:r,aim=Math.atan2(p.y-by,p.x-bx),n=t<14?2:t<30?3:4,v=(175+t*2.5)*u;for(let k=-n;k<=n;k++){const a=aim+k*.2;st.b.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:5*u})}}
+  if(t>6&&(st.ss-=dt)<=0){st.ss=.09;const a=Math.PI/2+Math.sin(t*1.2)*1.1,v=190*u;st.b.push({x:S/2,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:4.5*u});if(t>25){const a2=-Math.PI/2+Math.sin(t*1.7)*1.1;st.b.push({x:S/2,y:S,vx:Math.cos(a2)*v,vy:Math.sin(a2)*v,r:4.5*u})}}
+  if(t>3&&(st.sl-=dt)<=0){st.sl=t<20?2.2:1.4;const A4=[0,Math.PI/2,Math.PI/4,-Math.PI/4];st.l.push({x:p.x,y:p.y,a:A4[Math.random()*4|0],t:0});if(t>20)st.l.push({x:Math.random()*S,y:Math.random()*S,a:A4[Math.random()*4|0],t:0})}
+  st.b=st.b.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.hypot(b.x-p.x,b.y-p.y)<b.r+4*u){hit();return false}return b.x>-30&&b.x<S+30&&b.y>-30&&b.y<S+30});
+  st.l=st.l.filter(l=>{l.t+=dt;if(l.t>.8&&l.t<1.25&&Math.abs((p.x-l.x)*Math.sin(l.a)-(p.y-l.y)*Math.cos(l.a))<14*u)hit();return l.t<1.3});
+  if(t>=50){st.won=true;$('#dover').innerHTML='<p>SURVIVED ✨</p>';snd(660,.3);setTimeout(fin,1200)}};
+ const draw=()=>{x.clearRect(0,0,S,S);const g=x.createRadialGradient(S/2,S/2,10,S/2,S/2,S*.7);g.addColorStop(0,'#10315a');g.addColorStop(1,'#03060d');x.fillStyle=g;x.fillRect(0,0,S,S);
+  st.l.forEach(l=>{x.save();x.translate(l.x,l.y);x.rotate(l.a);const f=l.t>.8,w=f?20*u:2*u;x.fillStyle=f?'rgba(190,240,255,.9)':'rgba(255,90,110,.3)';x.fillRect(-S*2,-w/2,S*4,w);x.restore()});
+  x.shadowColor='#5fd8ff';x.shadowBlur=8;x.fillStyle='#5fd8ff';st.b.forEach(b=>{x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fill()});x.shadowBlur=0;
+  if(!(st.inv>0&&Math.floor(st.t*12)%2)){x.save();x.translate(st.p.x,st.p.y);x.scale(u,u);
+   const c=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()};
+   if(img.complete&&img.naturalWidth){const h=58,w=h*img.naturalWidth/img.naturalHeight;x.drawImage(img,-w/2,-h/2,w,h)}else{
+   x.fillStyle='#1e3a8a';x.beginPath();x.ellipse(0,0,8,11,0,0,7);x.fill();
+   c(0,-13,9,'#e8f0ff');c(0,-12,6.5,'#ffe0cc');c(-2.5,-12,1.3,'#4aa3ff');c(2.5,-12,1.3,'#7de0ff');
+   x.fillStyle='#1e40af';x.fillRect(-9,-24,18,2.5);x.fillStyle='#1d4ed8';x.fillRect(-5.5,-33,11,9);x.fillStyle='#7dd3fc';x.fillRect(-5.5,-26.5,11,2.5);
+   }
+   c(0,0,3,'#fff');x.restore()}};
+ const f=n=>{if(!$('#dh'))return;const dt=Math.min(.05,(n-last)/1000);last=n;if(!st.over&&!st.won)upd(dt);draw();$('#dh').textContent='❤'.repeat(Math.max(0,st.lives))+'   ⏱ '+Math.max(0,50-st.t).toFixed(0)+'s';if(!end)raf=requestAnimationFrame(f)};
+ cv.onpointermove=cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();st.tg={x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height}};
+ addEventListener('keydown',kd);addEventListener('keyup',ku);init();raf=requestAnimationFrame(f)}
+function gameRoom(done){
+ const A=$('#arena');A.classList.add('horror');show('arena');
+ let san=3,t=720,room='study',F={},notes=[],hint=0,over=false,iv,hb;
+ const cleanup=()=>{over=true;clearInterval(iv);clearInterval(hb)},fin=()=>{cleanup();done()};
+ const H=['The study clock is not trustworthy. Neither was the man who owned it.','Work out what the true time of death does to Dr. Hale and to Victor. Then compare who is left.','The books and the verse open the lockbox. Caesar steps back three letters. The killer wore work boots and a butler glove.'];
+ A.innerHTML=`<div id="rtitle"></div><div class="stat" id="rh"></div><div id="scene"><div id="grid"></div><div id="dark"></div></div><div id="rlog" class="card">Blackwood Manor, 11:58 pm. Lord Aldric lies dead behind you and the door has locked itself. Upstairs, something heavy is walking. Move the light. Search the dark.</div><div id="rask"></div><div id="rnote" class="card"></div><div class="bar"><button class="tab" id="rhint">Hint</button></div>`;
+ const mm=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const say=m=>{const l=$('#rlog');l.textContent=m;l.classList.remove('fadein');void l.offsetWidth;l.classList.add('fadein')};
+ const ui=()=>{const h=$('#rh');h.textContent='SANITY '+'◉'.repeat(san)+'○'.repeat(3-san)+'   ⏳ '+mm(t);h.classList.toggle('danger',t<120);$('#rnote').textContent=notes.length?'NOTEBOOK\n'+notes.join('\n'):'NOTEBOOK (empty)';$('#rhint').textContent=`Hint (${3-hint}) −25s`};
+ const add=m=>{if(!notes.includes(m))notes.push(m);ui()};
+ const scare=()=>{A.classList.add('flick');setTimeout(()=>A.classList.remove('flick'),600);snd(70,.5,'sawtooth')};
+ const caught=m=>{cleanup();say(m);scare();setTimeout(()=>gameRoom(done),2800)};
+ const wrong=m=>{san--;t=Math.max(1,t-20);scare();if(san<=0)return caught('Your mind gives out. The dark finally has a face, and it is smiling. You wake at the start of the night.');say(m);ui()};
+ const ask=(lab,ok,bad,good)=>{$('#rask').innerHTML=`<p>${lab}</p><input id="rin" autocomplete="off"><button id="rgo">Enter</button>`;const go=()=>{const v=$('#rin').value.trim().toLowerCase();if(ok(v)){$('#rask').innerHTML='';good()}else wrong(bad)};$('#rgo').onclick=go;$('#rin').onkeydown=e=>{if(e.key=='Enter')go()}};
+ const R={
+ study:['◆ THE STUDY ◆',[
+  ['🕰️','Clock',()=>{say('The grandfather clock is stopped at 11:47. A brass plate: BRIGHTWELL & SONS, LONDON.');add('Study clock stopped at 11:47')}],
+  ['🗄️','Desk',()=>{if(F.drawer)return say('The drawer is empty now.');ask('A plaque on the locked drawer: “The hour he fell, as the clock saw it.” Enter 4 digits.',v=>v=='1147','The lock bites your finger. Something laughs in the dark.',()=>{F.drawer=1;F.lib=1;say('The drawer opens. Inside: the visitor ledger and an oak library key.');add('Ledger: Elsa left 11:30, signed out at the gate. Dr. Hale arrived 11:40. Victor arrived 11:50. Margaret in the kitchen with the cook until midnight. Reed “retired” at 10:00, no witness.');add('Have: library key')})}],
+  ['🖼️','Portrait',()=>{say('Aldric’s painted eyes follow you. Scratched into the frame: “Trust the one nobody saw.” The eyes blink.');scare()}],
+  ['🪟','Window',()=>{say('Large muddy work-boot prints lead to the window. The latch was forced from the inside.');add('Big muddy work-boot prints at the window')}],
+  ['🛏️','Chalk outline',()=>{say('A chalk outline on the rug. A woman’s scarf marked E. lies beside it, placed neatly, not dropped.');add('Scarf marked E., placed, not dropped')}],
+  ['📚','Library door',()=>F.lib?go('lib'):say('The library door is bolted. It wants an oak key.')],
+  ['🚪','Front door',()=>{if(!F.iron)return say('The front door is chained. It wants an iron key, and the key is hidden somewhere the light does not like to go.');ask('The iron lock whispers: “Who killed me?”',v=>v.includes('reed'),'“Liar,” the door whispers. The lights gutter.',()=>ask('“And when did I truly fall?” Enter 4 digits.',v=>v=='1134','The door shudders. Something answers from right behind you.',()=>{say('The lock turns. Cold air. You run into the night and never look back.');snd(660,.3);cleanup();setTimeout(done,2000)}))}]]],
+ lib:['◆ THE LIBRARY ◆',[
+  ['📚','Bookshelf',()=>{say('Five books with numbered spines: Red III, Blue VII, Black I, Gold IX, Green V.');add('Books: Red 3, Blue 7, Black 1, Gold 9, Green 5')}],
+  ['🔥','Fireplace',()=>{say('Soot-black words over the mantel: “Blood first. Then the sea. Then the grave. Then gold.”');add('Verse: blood, then sea, then grave, then gold')}],
+  ['🧰','Lockbox',()=>{if(F.box)return say('The box is empty now.');ask('A heavy iron lockbox. Enter 4 digits.',v=>v=='3719','The lid is ice cold. The shadows lean closer.',()=>{F.box=1;F.cel=1;say('Inside: a diary page and a rusted cellar key.');add('Diary: “I keep the study clock thirteen minutes FAST. No one has ever caught me out.”');add('Have: cellar key')})}],
+  ['🎹','Piano',()=>{say('A sealed letter rests on the keys. Elsa: “I leave at half past eleven. The gate guard will vouch for me. Dr. Hale comes later for the medicine.”');add('Elsa’s letter: she leaves 11:30; Dr. Hale comes later')}],
+  ['🪞','Mirror',()=>{say('Your reflection does not move when you do. Then it smiles.');scare()}],
+  ['⬅️','Study',()=>go('study')],
+  ['🪜','Cellar trapdoor',()=>F.cel?go('cellar'):say('A padlocked trapdoor. It wants a rusted key.')]]],
+ cellar:['◆ THE CELLAR ◆',[
+  ['🧱','Wall carving',()=>{say('Scratched into the stone: “Caesar knew. Step back three.”');add('Carving: step back three (Caesar)')}],
+  ['📦','Crate',()=>{if(F.cip)return say('The note reads: THE KEY IS BEHIND THE WINE RACK.');ask('A note in the crate: “WKH NHB LV EHKLQG WKH ZLQH UDFN”. Where is the key?',v=>v.includes('rack')||v.includes('wine'),'Nothing. The dark exhales.',()=>{F.cip=1;say('THE KEY IS BEHIND THE WINE RACK.');add('Decoded note: the key is behind the wine rack')})}],
+  ['🍷','Wine rack',()=>{if(!F.cip)return say('Dusty bottles, cold as bone. Nothing else.');if(F.iron)return say('Only dust now.');F.iron=1;say('You drag the rack aside. A black iron key hangs on a nail, still wet.');add('Have: iron key (front door)')}],
+  ['🔥','Furnace',()=>{say('Half-burnt: a butler’s white glove, a button stamped R, smeared with mud.');add('Furnace: burnt butler’s glove, button stamped R')}],
+  ['⬆️','Library',()=>go('lib')]]]};
+ const render=()=>{$('#rtitle').textContent=R[room][0];const g=$('#grid');g.innerHTML=R[room][1].map((s,i)=>`<button class="hs" data-i="${i}"><span class="em">${s[0]}</span>${s[1]}</button>`).join('');g.querySelectorAll('.hs').forEach(b=>b.onclick=()=>{$('#rask').innerHTML='';R[room][1][+b.dataset.i][2]()})};
+ const go=r=>{room=r;render();say(r=='study'?'The study. The chalk outline waits.':r=='lib'?'Dust, old paper, and the sense of being read.':'The cellar. It is colder here, and something drips in the dark.')};
+ const sc=$('#scene'),mv=e=>{const r=sc.getBoundingClientRect();$('#dark').style.setProperty('--x',e.clientX-r.left+'px');$('#dark').style.setProperty('--y',e.clientY-r.top+'px')};sc.onpointermove=sc.onpointerdown=mv;
+ iv=setInterval(()=>{if(over)return;t--;if(t<=0)return caught('The footsteps stop. A cold hand closes on your shoulder.');if(t==420)say('Footsteps overhead, slow and heavy. He is searching the manor.');if(t==240)say('The footsteps are on the stairs now.');if(t==120)say('The lights die. Breathing at the keyhole.');if(t==45)say('The handle turns.');ui()},1000);
+ hb=setInterval(()=>{snd(52,.14,'sine');setTimeout(()=>snd(46,.12,'sine'),170)},1400);
+ $('#rhint').onclick=()=>{if(hint<3){say(H[hint++]);t=Math.max(1,t-25);ui()}};render();ui()}
+function showTopo(){
+ const rt=(x,y)=>`<g><ellipse cx="${x}" cy="${y-10}" rx="30" ry="8" fill="#0a1a14" stroke="#39ff88"/><path d="M${x-30} ${y-10}v18a30 8 0 0 0 60 0v-18" fill="#0a1a14" stroke="#39ff88"/></g>`;
+ const T=(x,y,t,a='middle',c='#cfe9d8',f=11)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}" font-size="${f}" font-family="JetBrains Mono,monospace">${t}</text>`;
+ const svg=`<svg viewBox="0 0 360 350" width="100%" style="max-width:420px">
+ ${T(180,18,'Static Routing Exam','middle','#39ff88',14)}
+ <path d="M150 112L62 222M210 112L298 222" stroke="#39ff88" stroke-width="2" fill="none"/>
+ ${rt(180,100)}${T(180,52,'LAN F')}${T(222,98,'R8','start')}${T(212,70,'Se 0/0/2','start')}${T(148,100,'Se 0/0/0','end')}
+ <path d="M180 128v14" stroke="#cfe9d8" fill="none"/><path d="M175 138l5 6 5-6" stroke="#cfe9d8" fill="none"/>${T(180,160,'6123 H','middle','#39ff88')}
+ ${T(88,170,'WAN R','middle','#9ad7b4')}${T(278,170,'WAN S','middle','#9ad7b4')}
+ ${rt(62,236)}${T(98,222,'Se 0/0/1','start')}${T(98,246,'R9','start')}${T(62,290,'LAN E')}${T(62,306,'2817 H','middle','#39ff88')}
+ ${rt(298,236)}${T(300,212,'Se 0/0/1','middle')}${T(334,246,'R10','start')}${T(298,290,'LAN G')}${T(298,306,'157 Hosts','middle','#39ff88')}
+ ${T(180,340,'172.16.42.20/x','middle','#39ff88',15)}</svg>`;
+ $('#topo').innerHTML=`<div class="card" style="width:100%">${svg}</div><div class="card" style="width:100%">// The block 172.16.42.20/x is assigned. Using VLSM (largest LAN first, each subnet on its own boundary), work out the addressing for every LAN.</div>
+ <div class="card" style="width:100%">Initial IP address of LAN F<input id="ta" autocomplete="off" placeholder="x.x.x.x"><div id="tae" class="err"></div>Broadcast address of LAN E<input id="tb" autocomplete="off" placeholder="x.x.x.x"><div id="tbe" class="err"></div></div>
+ <button id="tgo">Submit</button>`;
+ show('topo');
+ $('#tgo').onclick=()=>{const a=$('#ta').value.trim()=='172.16.64.2',b=$('#tb').value.trim()=='172.16.111.255';
+  $('#tae').textContent=a?'✔ correct':'✘ incorrect';$('#tbe').textContent=b?'✔ correct':'✘ incorrect';$('#tae').style.color=a?'#39ff88':'#ff4d5e';$('#tbe').style.color=b?'#39ff88':'#ff4d5e';
+  if(a&&b){snd(660,.3);setTimeout(showGift,900)}else snd(110,.15,'square')};
+ }
+function home(){document.querySelectorAll('.flake').forEach(e=>e.remove());$('#cont').style.display=SV.done>0&&SV.done<3?'inline-block':'none';$('#start').textContent=SV.done?'New Game':'Start Game';show('menu')}
+const fresh=()=>{SV={done:0,moves:0,ms:0};save();loadStage(1)};
+$('#start').onclick=()=>SV.done?ask('Erase saved progress and begin again?',fresh):fresh();
+$('#cont').onclick=()=>loadStage(SV.done+1);
+$('#how').onclick=()=>{const h=$('#help');h.style.display=h.style.display=='none'?'block':'none'};
+$('#undo').onclick=undo;
+$('#reset').onclick=()=>{if(G.done)return;const n=G.n;G.moves?ask('Reset this puzzle?',()=>loadStage(n)):loadStage(n)};
+$('#hint').onclick=()=>{if(G.done||G.hints>=3)return;$('#msg').textContent=HINTS[G.n][G.hints++];$('#hint').textContent=`Hint (${3-G.hints})`;if(G.hints>=3)$('#hint').disabled=true};
+$('#menuBtn').onclick=home;
+addEventListener('keydown',e=>{if(!G||G.n==1||!$('#game').classList.contains('on'))return;if('123'.includes(e.key))G.sel=+e.key-1,draw();if(e.key=='ArrowLeft')turn(G.sel,-1);if(e.key=='ArrowRight')turn(G.sel,1)});
+addEventListener('resize',()=>{if(G&&$('#game').classList.contains('on')){if(G.n!=2)buildBoard();if(G.n!=1)buildWheel();draw()}});
+home();
+</script></body></html>
